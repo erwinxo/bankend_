@@ -41,10 +41,14 @@ app.add_middleware(
 )
 
 # Configuration
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production")
+SECRET_KEY = os.environ["SECRET_KEY"]
+if not SECRET_KEY.strip():
+    raise RuntimeError("Configure SECRET_KEY before starting the server")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
-MONGODB_URL = os.getenv("MONGODB_URL", "mongodb+srv://admin:REDACTED@cluster0.nxklt.mongodb.net/studyconnect")
+MONGODB_URL = os.environ["MONGODB_URL"]
+if not MONGODB_URL.strip():
+    raise RuntimeError("Configure MONGODB_URL before starting the server")
 
 # Email configuration (temporarily disabled)
 # GMAIL_EMAIL = os.getenv("GMAIL_EMAIL", "your-email@gmail.com")
@@ -52,9 +56,9 @@ MONGODB_URL = os.getenv("MONGODB_URL", "mongodb+srv://admin:REDACTED@cluster0.nx
 
 # Cloudinary configuration
 cloudinary.config(
-    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME", "your-cloud-name"),
-    api_key=os.getenv("CLOUDINARY_API_KEY", "your-api-key"),
-    api_secret=os.getenv("CLOUDINARY_API_SECRET", "your-api-secret")
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET")
 )
 
 # Password hashing
@@ -73,7 +77,7 @@ def get_encryption_key():
         # Generate a new key if none exists (for development)
         # In production, always set this environment variable
         key = Fernet.generate_key()
-        print(f"WARNING: Generated new encryption key. Set CHAT_ENCRYPTION_KEY={key.decode()} in your environment variables.")
+        print("Using a temporary chat key. Set CHAT_ENCRYPTION_KEY for persistence.")
     else:
         # Ensure the key is in bytes
         if isinstance(key, str):
@@ -227,14 +231,8 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     return user
 
 def send_reset_email(email: str, reset_token: str):
-    # Email functionality temporarily disabled for deployment
-    # TODO: Implement email service (SendGrid, AWS SES, etc.)
-    print(f"Password reset requested for {email}. Reset token: {reset_token}")
-    print(f"Reset link would be: https://student-connect-portalnew.vercel.app/reset-password?token={reset_token}")
-    
-    # For now, we'll just log the reset token
-    # In production, you should implement proper email service
-    return True  # Return True to allow password reset flow to continue
+    # Email delivery is disabled. Never log reset tokens or account details.
+    return False
 
 # Routes
 @app.get("/")
@@ -256,7 +254,6 @@ async def health_check():
             "database": "connected",
             "collections": collections,
             "user_count": user_count,
-            "mongodb_url": MONGODB_URL.split("@")[-1] if "@" in MONGODB_URL else "localhost"  # Hide credentials
         }
     except Exception as e:
         raise HTTPException(
@@ -357,10 +354,8 @@ async def forgot_password(request: ForgotPassword):
     })
     
     # Send email
-    if send_reset_email(request.email, reset_token):
-        return {"message": "If the email exists, a reset link has been sent"}
-    else:
-        raise HTTPException(status_code=500, detail="Failed to send reset email")
+    send_reset_email(request.email, reset_token)
+    return {"message": "If the email exists, a reset link has been sent"}
 
 @app.post("/auth/reset-password")
 async def reset_password(request: ResetPassword):

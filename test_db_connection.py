@@ -6,13 +6,11 @@ from dotenv import load_dotenv
 # Load environment variables
 load_dotenv()
 
-# Get MongoDB URL from environment or use the default
-MONGODB_URL = os.getenv("MONGODB_URL", "mongodb+srv://admin:REDACTED@cluster0.nxklt.mongodb.net/studyconnect")
+MONGODB_URL = os.environ["MONGODB_URL"]
 
 async def test_mongodb_connection():
     try:
         print(f"Attempting to connect to MongoDB...")
-        print(f"URL: {MONGODB_URL.split('@')[-1] if '@' in MONGODB_URL else 'localhost'}")  # Hide credentials
         
         # Create client
         client = AsyncIOMotorClient(MONGODB_URL)

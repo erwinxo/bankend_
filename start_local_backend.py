@@ -2,13 +2,7 @@ import os
 import subprocess
 import sys
 
-# Set the MongoDB URL environment variable
-os.environ['MONGODB_URL'] = 'mongodb+srv://admin:REDACTED@cluster0.nxklt.mongodb.net/studyconnect'
-
-print("🚀 Starting local backend with correct MongoDB URL...")
-print(f"📡 MongoDB URL: {os.environ['MONGODB_URL'].split('@')[-1]}")
-
-# Start the uvicorn server
+# main.py loads local settings from .env at startup.
 try:
     subprocess.run([
         sys.executable, "-m", "uvicorn", 

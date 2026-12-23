@@ -243,23 +243,11 @@ async def root():
 async def health_check():
     """Health check endpoint that tests database connectivity"""
     try:
-        # Test database connection by listing collections
-        collections = await db.list_collection_names()
-        
-        # Count documents in users collection
-        user_count = await db.users.count_documents({})
-        
-        return {
-            "status": "healthy",
-            "database": "connected",
-            "collections": collections,
-            "user_count": user_count,
-        }
-    except Exception as e:
-        raise HTTPException(
-            status_code=503, 
-            detail=f"Database connection failed: {str(e)}"
-        )
+        await asyncio.wait_for(db.command("ping"), timeout=5)
+    except Exception as exc:
+        # Keep database hostnames and driver diagnostics out of public responses.
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+    return {"status": "healthy", "database": "connected"}
 
 @app.post("/auth/signup", response_model=dict)
 async def signup(user: UserCreate):
